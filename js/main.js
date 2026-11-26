@@ -5,7 +5,6 @@
   var doc = document, root = doc.documentElement;
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var desktopMQ = window.matchMedia("(min-width: 960px)");
-  var stackMQ = window.matchMedia("(min-width: 900px)");
   var finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
   var $ = function (s, c) { return (c || doc).querySelector(s); };
   var $$ = function (s, c) { return Array.prototype.slice.call((c || doc).querySelectorAll(s)); };
@@ -55,10 +54,15 @@
     return "<picture>" + (item.webp ? '<source srcset="' + esc(item.webp) + '" type="image/webp">' : "") +
       '<img src="' + esc(item.src) + '" alt="' + esc(item.alt || "") + '"' + lazy + phAttr + fv + "></picture>";
   }
+  /* The one shared arch: figure > 1px steel frame > clipping mask > media.
+     Height always comes from --ratio (width / height), so the curve never distorts. */
   function arch(item, cls, opts) {
-    return '<div class="arch ' + (cls || "") + '"' + ((opts && opts.attr) || "") + '><div class="arch-in">' + media(item, opts) +
-      '<span class="sheen" aria-hidden="true"></span><span class="glint" aria-hidden="true"></span>' +
-      ((opts && opts.extra) || "") + "</div></div>";
+    opts = opts || {};
+    var style = "--ratio:" + (opts.ratio || 0.6) + ";" + (opts.w ? "--w:" + opts.w + ";" : "") + (opts.style || "");
+    return '<figure class="arch ' + (cls || "") + '" style="' + esc(style) + '"><div class="arch__frame"><div class="arch__media">' +
+      (opts.inner != null ? opts.inner : media(item, opts)) +
+      (opts.noSheen ? "" : '<span class="sheen" aria-hidden="true"></span><span class="glint" aria-hidden="true"></span>') +
+      (opts.extra || "") + "</div></div></figure>";
   }
   // Swap broken media for its placeholder — never fail
   function guardMedia(scope) {
@@ -94,15 +98,15 @@
     var h = C.hero, m = h.mirrors;
     // Left to right: side (56vh) · center (72vh) · side (50vh); rise with a 120ms stagger, then one sheen sweeps across
     var cols = [
-      { item: m[0], cls: "s s1", speed: 1.06, d: 0, sd: 1050 },
-      { item: m[1], cls: "c", speed: 0.92, d: 120, sd: 1300 },
-      { item: m[2], cls: "s s2", speed: 1.12, d: 240, sd: 1550 }
+      { item: m[0], cls: "s s1", ratio: 0.38, speed: 1.06, d: 0, sd: 1050 },
+      { item: m[1], cls: "c", ratio: 0.35, speed: 0.92, d: 120, sd: 1300 },
+      { item: m[2], cls: "s s2", ratio: 0.4, speed: 1.12, d: 240, sd: 1550 }
     ];
     $("#hero").innerHTML =
       '<div class="wrap"><div class="hero-grid">' +
         '<div class="mw">' + cols.map(function (c) {
           return '<div class="mw-col ' + c.cls + '" data-speed="' + c.speed + '">' +
-            arch(c.item, "mw-arch", { eager: true, attr: ' style="--d:' + c.d + "ms;--sd:" + c.sd + 'ms"' }) + "</div>";
+            arch(c.item, "mw-arch", { eager: true, ratio: c.ratio, style: "--d:" + c.d + "ms;--sd:" + c.sd + "ms;" }) + "</div>";
         }).join("") + "</div>" +
         '<div class="hero-text">' +
           '<p class="caps masthead rv">' + esc(h.masthead) + "</p>" +
@@ -123,7 +127,7 @@
     var end = e.endLine.split("—");
     $("#extensions").innerHTML =
       '<div class="ext-pin"><div class="ext-sticky"><div class="wrap"><div class="ext-grid">' +
-        arch(e.media, "ext-arch", { extra: after }) +
+        arch(e.media, "ext-arch", { ratio: 0.6, extra: after }) +
         '<div class="ext-text">' +
           '<div class="ext-head"><span class="caps label">' + esc(e.label) + "</span>" +
           '<h2 class="h2" id="ext-title">' + esc(e.h2) + "</h2></div>" +
@@ -159,15 +163,19 @@
     var s = C.straightening;
     var facts = s.facts.slice();
     if (s.mohApproved === true) facts.push(s.mohLabel); // verify with the client
+    // The sheet keeps its own copy of the fixed plaster (clipped to the sheet), so it covers Extensions seamlessly
     $("#straightening").innerHTML =
-      '<div class="wrap">' +
-        '<div class="center"><span class="caps label rv">' + esc(s.label) + "</span>" +
+      '<div class="str-bg" aria-hidden="true"><i></i></div>' +
+      '<div class="str-pin"><div class="str-stage"><div class="wrap str-in">' +
+        '<div class="center"><span class="caps label">' + esc(s.label) + "</span>" +
         '<h2 class="visually-hidden" id="str-title">' + esc(s.h2) + "</h2></div>" +
         '<div class="str-band">' +
           '<p class="str-word r">' + frizzWord(s.right, 1) + "</p>" +
-          arch(s.media, "str-arch", { extra: '<span class="gloss" aria-hidden="true"></span>' }) +
+          arch(s.media, "str-arch", { ratio: 0.62, extra: '<span class="gloss" aria-hidden="true"></span>' }) +
           '<p class="str-word l">' + frizzWord(s.left, 2) + "</p>" +
         "</div>" +
+      "</div></div></div>" +
+      '<div class="wrap str-after">' +
         '<ul class="facts rv" style="--n:' + facts.length + '">' + facts.map(function (f) {
           return "<li" + (/^[A-Za-z]/.test(f) ? ' class="en"' : "") + ">" + esc(f) + "</li>";
         }).join("") + "</ul>" +
@@ -175,22 +183,25 @@
       "</div>";
   }
 
+  // Swatch book: every shade visible at once, no clicking
   function renderShades() {
-    var s = C.shades, open = s.open || 0;
+    var s = C.shades;
     $("#shades").innerHTML =
       '<div class="wrap">' +
         '<div class="shd-head center"><span class="caps label rv">' + esc(s.label) + "</span>" +
           '<h2 class="h2-en rv d1" id="shd-title">' + esc(s.h2) + "</h2>" +
           '<p class="sub rv d2">' + esc(s.sub) + "</p></div>" +
-        '<div class="book rv">' + s.items.map(function (it, i) {
-          return '<div class="strip' + (i === open ? " open" : "") + '" style="--from:' + it.from + ";--to:" + it.to + '">' +
-            '<div class="strip-body" id="shade-' + i + '">' + arch(it.media, "strip-arch") +
-              '<p class="strip-line">' + val(it.line) + "</p></div>" +
-            '<button class="strip-btn" type="button" aria-expanded="' + (i === open) + '" aria-controls="shade-' + i + '">' +
-              (it.tag ? '<span class="caps strip-tag">' + esc(it.tag) + "</span>" : "") +
-              '<span class="strip-name">' + esc(it.name) + "</span></button>" +
-          "</div>";
-        }).join("") + "</div>" +
+        '<ul class="book rv">' + s.items.map(function (it) {
+          return '<li class="shade" style="--from:' + it.from + ";--to:" + it.to + '">' +
+            '<span class="shade-strip" aria-hidden="true"></span>' +
+            arch(it.media, "shade-arch", { ratio: 0.62 }) +
+            '<div class="shade-txt">' +
+              '<h3 class="shade-name">' + esc(it.name) + "</h3>" +
+              (it.tag ? '<span class="caps shade-tag">' + esc(it.tag) + "</span>" : "") +
+              '<p class="shade-line">' + val(it.line) + "</p>" +
+            "</div></li>";
+        }).join("") + "</ul>" +
+        '<p class="shd-hint" aria-hidden="true" hidden>' + esc(s.scrollHint || "") + "</p>" +
         '<div class="shd-cta rv">' + waBtn(s.cta) + moreBtn(s.more.id) + "</div>" +
       "</div>";
   }
@@ -211,25 +222,27 @@
 
   function renderAtelier() {
     var a = C.atelier, c = C.contact;
+    var rooms = a.rooms.map(function (r, i) {
+      var inner = r.video
+        ? '<video class="room-vid" muted playsinline preload="auto"' + focusVars(r.media || {}) + ' aria-label="' + esc(r.he) + '"><source src="' + esc(r.video) + '" type="video/mp4"></video>'
+        : media(r.media);
+      return '<div class="room" data-i="' + i + '">' + inner + "</div>";
+    }).join("") + '<span class="room-scrim" aria-hidden="true"></span>';
+    // One arch in the centre grows into the full screen: you walk in through the doorway
     $("#atelier").innerHTML =
-      '<div class="atl-pin"><div class="atl-sticky"><div class="wrap"><div class="atl-grid">' +
-        '<div class="arch atl-arch"><div class="arch-in">' + a.rooms.map(function (r, i) {
-          var inner = r.video
-            ? '<video class="room-vid" muted playsinline preload="auto"' + focusVars(r.media || {}) + ' aria-label="' + esc(r.he) + '"><source src="' + esc(r.video) + '" type="video/mp4"></video>'
-            : media(r.media);
-          return '<div class="room" data-i="' + i + '">' + inner + "</div>";
-        }).join("") + "</div></div>" +
+      '<div class="atl-pin" style="--n:' + a.rooms.length + '"><div class="atl-stage">' +
+        '<div class="atl-head center"><span class="caps label">' + esc(a.label) + "</span>" +
+          '<h2 class="h2" id="atl-title">' + esc(a.h2) + "</h2></div>" +
+        arch(null, "atl-arch", { ratio: 0.62, inner: rooms, noSheen: true }) +
         '<div class="atl-idx">' +
-          '<span class="caps label">' + esc(a.label) + "</span>" +
-          '<h2 class="h2" id="atl-title">' + esc(a.h2) + "</h2>" +
-          '<div class="rooms"><span class="rooms-ind" aria-hidden="true"></span><ol>' + a.rooms.map(function (r, i) {
-            return '<li' + (i === 0 ? ' class="on"' : "") + '><button type="button" data-i="' + i + '"' + (i === 0 ? ' aria-current="step"' : "") + ">" +
-              '<span class="caps">' + esc(r.n + " " + r.en) + '</span><span class="he">' + esc(r.he) + "</span></button></li>";
-          }).join("") + "</ol></div>" +
           '<span class="caps atl-now" aria-live="polite"></span>' +
-          '<p class="atl-addr">' + esc(a.address) + '<a href="' + c.waze + '" target="_blank" rel="noopener">ניווט ב-Waze</a></p>' +
+          '<ol class="rooms">' + a.rooms.map(function (r, i) {
+            return '<li' + (i === 0 ? ' class="on"' : "") + '><button type="button" data-i="' + i + '"' + (i === 0 ? ' aria-current="step"' : "") +
+              ' aria-label="' + esc(r.n + " — " + r.he) + '"><span class="caps">' + esc(r.n) + '</span><span class="he">' + esc(r.he) + "</span></button></li>";
+          }).join("") + "</ol>" +
         "</div>" +
-      "</div></div></div></div>";
+      "</div></div>" +
+      '<div class="wrap atl-end"><p class="atl-addr">' + esc(a.address) + '<a href="' + c.waze + '" target="_blank" rel="noopener">ניווט ב-Waze</a></p></div>';
   }
 
   function renderWords() {
@@ -309,10 +322,10 @@
     els.forEach(function (e) { io.observe(e); });
   }
 
-  // Videos play only while visible and not covered by a later sheet
+  // Videos play only while visible and not covered by the Straightening sheet
   var videoIO = null;
   function syncVideo(v) {
-    var sheet = v.closest(".hero, .sheet");
+    var sheet = v.closest(".ext");
     var on = v._vis && !(sheet && sheet.classList.contains("is-covered"));
     if (on) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
     else if (!v.paused) v.pause();
@@ -327,14 +340,18 @@
 
   // Mirror sheen: one sweep on enter + soft cursor follow on desktop
   function initSheen() {
+    // Hero reveal wipes .arch__media with clip-path; drop it once the wipe ends (the shape never relies on clip-path)
+    $$(".mw-arch .arch__media").forEach(function (m) {
+      m.addEventListener("transitionend", function (e) { if (e.propertyName === "clip-path") m.classList.add("clip-done"); });
+    });
     if (reduce) return;
-    var arches = $$(".arch:not(.mw-arch)");
+    var arches = $$(".arch:not(.mw-arch):not(.atl-arch)");
     var io = new IntersectionObserver(function (ents) {
       ents.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("swept"); io.unobserve(en.target); } });
     }, { threshold: 0.35 });
     arches.forEach(function (a) { io.observe(a); });
     if (!finePointer) return;
-    $$(".arch").forEach(function (a) {
+    $$(".arch:not(.atl-arch)").forEach(function (a) {
       var g = $(".glint", a);
       if (!g) return;
       var target = -140, cur = -140, raf = 0;
@@ -393,6 +410,33 @@
     return clamp(-r.top / span);
   }
 
+  /* Morph an arch's media between the full stage (e = 0) and its own arch (e = 1).
+     "scale": the media's layout box is the arch; it is scaled (uniformly) to cover the stage, then settles to its natural box.
+     "clip":  the media's layout box is the whole stage; only the arched window grows or shrinks.
+     clip-path is animation-only here — in "scale" mode it is removed as soon as the media sits in its arch. */
+  function morph(m, stage, frame, e, mode) {
+    var s = stage.getBoundingClientRect(), f = frame.getBoundingClientRect();
+    var FRAME_INSET = (parseFloat(getComputedStyle(frame).borderTopWidth) || 1) + 8; // steel border + 8px padding
+    var B = { x: f.left - s.left + FRAME_INSET, y: f.top - s.top + FRAME_INSET, w: f.width - FRAME_INSET * 2, h: f.height - FRAME_INSET * 2 };
+    if (mode !== "clip" && e >= 0.999) {
+      if (m.classList.contains("morph")) { m.classList.remove("morph"); m.style.transform = ""; m.style.clipPath = ""; }
+      return;
+    }
+    var R = { x: B.x * e, y: B.y * e, w: s.width + (B.w - s.width) * e, h: s.height + (B.h - s.height) * e };
+    var rad = (B.w / 2) * e;
+    m.classList.add("morph");
+    if (mode === "clip") {
+      m.style.clipPath = "inset(" + R.y.toFixed(2) + "px " + (s.width - R.x - R.w).toFixed(2) + "px " + (s.height - R.y - R.h).toFixed(2) + "px " +
+        R.x.toFixed(2) + "px round " + rad.toFixed(2) + "px " + rad.toFixed(2) + "px 2px 2px)";
+      return;
+    }
+    var k = Math.max(R.w / B.w, R.h / B.h);
+    var dx = R.x + R.w / 2 - (B.x + B.w / 2), dy = R.y + R.h / 2 - (B.y + B.h / 2);
+    var iw = Math.max(0, (B.w - R.w / k) / 2), ih = Math.max(0, (B.h - R.h / k) / 2), r = rad / k;
+    m.style.transform = "translate3d(" + dx.toFixed(2) + "px," + dy.toFixed(2) + "px,0) scale(" + k.toFixed(4) + ")";
+    m.style.clipPath = "inset(" + ih.toFixed(2) + "px " + iw.toFixed(2) + "px round " + r.toFixed(2) + "px " + r.toFixed(2) + "px 2px 2px)";
+  }
+
   /* Hero: parallax layers + cursor tilt */
   function initHero() {
     var hero = $("#hero"), mw = $(".mw", hero);
@@ -444,9 +488,11 @@
     };
   }
 
-  /* Straightening: frizzy → sleek, driven by scroll (20% → 70% of the section) */
+  /* Straightening: the video starts full screen and shrinks into its arch (~120vh), then the words go frizzy → sleek */
   function initStraightening() {
-    var sec = $("#straightening"), words = $$(".fz", sec), map = $("#frizz-map"), last = -1;
+    var sec = $("#straightening"), pin = $(".str-pin", sec), stage = $(".str-stage", sec);
+    var frame = $(".str-arch .arch__frame", sec), m = $(".str-arch .arch__media", sec);
+    var words = $$(".fz", sec), map = $("#frizz-map"), last = -1;
     var set = function (p) {
       if (Math.abs(p - last) < 0.002) return;
       last = p;
@@ -463,33 +509,30 @@
       sec.classList.toggle("playing", ents[0].isIntersecting);
     }, { threshold: 0.2 }).observe(sec);
     return function () {
-      var r = sec.getBoundingClientRect(), vh = window.innerHeight;
+      var r = pin.getBoundingClientRect(), vh = window.innerHeight;
       if (r.top > vh || r.bottom < 0) return;
-      var t = (vh - r.top) / r.height; // 1 when the section's end reaches the bottom of the screen
-      set(clamp((t - 0.2) / 0.5));
+      var y = Math.max(0, -r.top);
+      var e = smooth(clamp(y / (1.2 * vh)));
+      morph(m, stage, frame, e, "scale");
+      frame.style.setProperty("--ol", clamp((e - 0.85) / 0.15).toFixed(3)); // steel outline fades in at the end
+      set(clamp((y - vh) / (0.55 * vh)));
     };
   }
 
+  // Shades are all visible; mobile shows a one-time "scroll" hint
   function initShades() {
-    var strips = $$(".strip");
-    var openStrip = function (s) {
-      strips.forEach(function (o) {
-        var on = o === s;
-        o.classList.toggle("open", on);
-        $(".strip-btn", o).setAttribute("aria-expanded", String(on));
-      });
+    var sec = $("#shades"), book = $(".book", sec), hint = $(".shd-hint", sec), KEY = "sharelos-shd-hint", seen = false;
+    if (!hint || !hint.textContent) return;
+    try { seen = localStorage.getItem(KEY) === "1"; } catch (err) {}
+    if (seen) return;
+    hint.hidden = false;
+    var once = function () {
+      if (Math.abs(book.scrollLeft) < 24) return;
+      hint.classList.add("gone");
+      try { localStorage.setItem(KEY, "1"); } catch (err) {}
+      book.removeEventListener("scroll", once);
     };
-    strips.forEach(function (s) {
-      var btn = $(".strip-btn", s);
-      btn.addEventListener("click", function () {
-        if (!desktopMQ.matches && s.classList.contains("open")) {
-          s.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); return;
-        }
-        openStrip(s);
-        if (!desktopMQ.matches) s.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest", inline: "center" });
-      });
-      s.addEventListener("pointerenter", function (e) { if (desktopMQ.matches && e.pointerType === "mouse") openStrip(s); });
-    });
+    book.addEventListener("scroll", once, { passive: true });
   }
 
   /* Quiz: three questions, one at a time */
@@ -531,7 +574,7 @@
           .replace("{a3}", q.questions[2].a[answers[2]].t)
           .replace("{result}", label);
         var el = paint(
-          '<div class="q-res">' + arch(r.media, "q-res-arch") +
+          '<div class="q-res">' + arch(r.media, "q-res-arch", { ratio: 0.62 }) +
             "<div>" +
               '<span class="caps q-count">YOUR RESULT</span>' +
               '<h3 class="q-title" tabindex="-1"><span class="en">' + esc(r.en) + '</span><span class="q-res-he" style="display:block">' + esc(r.he) + "</span></h3>" +
@@ -569,14 +612,15 @@
     show(1, false);
   }
 
-  /* Atelier: a walk through the salon, room by room */
+  /* Atelier: one arch grows into the full screen (~90vh), then the walk continues room by room */
   function initAtelier() {
-    var sec = $("#atelier"), pin = $(".atl-pin", sec), rooms = C.atelier.rooms;
+    var sec = $("#atelier"), pin = $(".atl-pin", sec), stage = $(".atl-stage", sec), rooms = C.atelier.rooms;
+    var frame = $(".atl-arch .arch__frame", sec), mediaBox = $(".atl-arch .arch__media", sec), head = $(".atl-head", sec);
     var els = $$(".room", sec).map(function (el, i) {
       return { el: el, m: el.querySelector("img, video"), v: el.querySelector("video.room-vid"), mv: rooms[i].move || { from: 1.12, x: 0, y: 0 } };
     });
-    var items = $$(".rooms li", sec), ind = $(".rooms-ind", sec), now = $(".atl-now", sec);
-    var active = -1, n = els.length, FADE = 0.35;
+    var items = $$(".rooms li", sec), now = $(".atl-now", sec);
+    var active = -1, n = els.length, FADE = 0.35, GROW = 0.9;
 
     var setActive = function (k) {
       if (k === active) return;
@@ -586,26 +630,34 @@
         var b = $("button", li);
         if (i === k) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
       });
-      var li = items[k];
-      if (li && ind) { ind.style.setProperty("--iy", li.offsetTop + "px"); ind.style.setProperty("--ih", li.offsetHeight + "px"); }
       var r = rooms[k];
       now.textContent = r.n + " / " + String(n).padStart(2, "0") + " — " + r.en;
+    };
+    var spans = function () {
+      var vh = window.innerHeight, total = Math.max(1, pin.offsetHeight - vh), g = GROW * vh;
+      return { total: total, g: g, walk: Math.max(1, total - g) };
     };
 
     // Clicking a room in the index scrolls to it
     $$(".rooms button", sec).forEach(function (b) {
       b.addEventListener("click", function () {
-        var k = +b.dataset.i;
+        var k = +b.dataset.i, sp = spans();
         var top = pin.getBoundingClientRect().top + window.scrollY;
-        var span = pin.offsetHeight - window.innerHeight;
-        window.scrollTo({ top: top + span * ((k + 0.5) / n), behavior: reduce ? "auto" : "smooth" });
+        window.scrollTo({ top: top + sp.g + sp.walk * ((k + 0.5) / n), behavior: reduce ? "auto" : "smooth" });
       });
     });
 
     var update = function () {
       var r = pin.getBoundingClientRect();
       if (r.bottom < 0 || r.top > window.innerHeight) return;
-      var q = progress(pin) * n;
+      var sp = spans(), y = clamp(-r.top, 0, sp.total);
+      var gp = clamp(y / sp.g);
+      var e = reduce ? (gp < 0.5 ? 1 : 0) : 1 - smooth(gp);
+      morph(mediaBox, stage, frame, e, "clip");
+      frame.style.setProperty("--ol", clamp((e - 0.7) / 0.3).toFixed(3)); // the outline dissolves as you walk in
+      head.style.opacity = clamp(1 - gp / 0.45).toFixed(3);
+      sec.classList.toggle("is-full", gp > 0.92);
+      var q = clamp((y - sp.g) / sp.walk) * n;
       els.forEach(function (o, k) {
         var rev = k === 0 ? 1 : clamp((q - k + FADE) / FADE);
         var vis = rev > 0 && q < k + 1 + FADE;
@@ -665,53 +717,22 @@
     new IntersectionObserver(function (ents) { visible = ents[0].isIntersecting; schedule(); }).observe(sec);
   }
 
-  /* Layers: pages that stack. Each sheet sticks for its final screen; the next slides over it. */
-  function initStack() {
-    var list = [$("#hero")].concat($$(".sheet"));
-    var lastIdx = list.length - 1;
-    var fab = $("#fab"), heroH = 0;
+  /* The one sheet: Extensions holds its final screen while Straightening slides over it. No scale, no dim. */
+  function initLayers() {
+    var ext = $("#extensions"), str = $("#straightening"), fab = $("#fab"), hero = $("#hero"), heroH = 0;
     var measure = function () {
-      var vh = window.innerHeight;
-      heroH = list[0].offsetHeight;
-      list.forEach(function (el, i) {
-        el.style.zIndex = String(i + 1);
-        if (i === lastIdx) { el.style.top = ""; return; }
-        var h = el.offsetHeight;
-        el.style.top = Math.min(0, vh - h) + "px";
-        el._oy = Math.max(h - vh / 2, h / 2);
-        el.style.setProperty("--oy", el._oy.toFixed(0) + "px");
-      });
-      root.classList.add("stack");
+      heroH = hero.offsetHeight;
+      ext.style.top = Math.min(0, window.innerHeight - ext.offsetHeight) + "px";
     };
     var update = function () {
-      var vh = window.innerHeight, rich = stackMQ.matches && !reduce;
-      // Untransformed tops: undo each sheet's own scale (rect.top = top + oy * (1 - s))
-      var tops = list.map(function (el) { return el.getBoundingClientRect().top - (el._oy || 0) * (1 - (el._s || 1)); });
-      list.forEach(function (el, i) {
-        if (i === lastIdx) return;
-        var c = clamp(1 - tops[i + 1] / vh);
-        var covered = false;
-        for (var j = i + 1; j < list.length; j++) if (tops[j] <= 0.5) { covered = true; break; }
-        if (rich && c > 0) {
-          el._s = 1 - 0.04 * c;
-          el.style.transform = "scale(" + el._s.toFixed(4) + ")";
-          el.style.setProperty("--dim", (0.08 * c).toFixed(3));
-        } else if (el.style.transform) {
-          el._s = 1;
-          el.style.transform = "";
-          el.style.setProperty("--dim", "0");
-        }
-        if (covered !== el.classList.contains("is-covered")) {
-          el.classList.toggle("is-covered", covered);
-          $$("video.vid", el).forEach(syncVideo);
-        }
-      });
+      var covered = str.getBoundingClientRect().top <= 0.5;
+      if (covered !== ext.classList.contains("is-covered")) {
+        ext.classList.toggle("is-covered", covered);
+        $$("video.vid", ext).forEach(syncVideo);
+      }
       fab.classList.toggle("show", window.scrollY > heroH * 0.6);
     };
-    if ("ResizeObserver" in window) {
-      var ro = new ResizeObserver(function () { measure(); update(); });
-      list.forEach(function (el) { ro.observe(el); });
-    }
+    if ("ResizeObserver" in window) new ResizeObserver(function () { measure(); update(); }).observe(ext);
     measure();
     return { measure: measure, update: update };
   }
@@ -867,7 +888,7 @@
   var extUpdate = initExtensions();
   var strUpdate = initStraightening();
   var atl = initAtelier();
-  var stack = initStack();
+  var stack = initLayers();
 
   var ticking = false;
   var onFrame = function () {

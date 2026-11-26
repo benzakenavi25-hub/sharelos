@@ -117,7 +117,7 @@
       label: "III — SHADES",
       h2: "The Sand Collection",
       sub: "גוונים שנולדו מהחול.",
-      open: 0, // Sahara Blend opens by default
+      scrollHint: "← גללי",
       items: [
         { name: "Sahara Blend", tag: "OUR SPECIALTY", from: "#C9A77C", to: "#E8D3B0", line: null, media: { ph: "צריך להוסיף: תמונה של גוון Sahara Blend" } },
         { name: "Sand Tones", from: "#BFA587", to: "#DCC9AE", line: null, media: { src: VID.after.src, alt: "גוון Sand Tones: בלונד חול־קרמל ארוך", focus: "50% 20%", focusMobile: "50% 18%", ph: "צריך להוסיף: תמונה של גוון Sand Tones" } },
