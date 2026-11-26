@@ -98,12 +98,14 @@
     var h = C.hero, m = h.mirrors;
     // Left to right: side (56vh) · center (72vh) · side (50vh); rise with a 120ms stagger, then one sheen sweeps across
     var cols = [
-      { item: m[0], cls: "s s1", ratio: 0.38, speed: 1.06, d: 0, sd: 1050 },
-      { item: m[1], cls: "c", ratio: 0.35, speed: 0.92, d: 120, sd: 1300 },
-      { item: m[2], cls: "s s2", ratio: 0.4, speed: 1.12, d: 240, sd: 1550 }
+      { item: m[0], cls: "s s1", ratio: 0.4, speed: 1.06, d: 0, sd: 1050 },
+      { item: m[1], cls: "c", ratio: 0.46, speed: 0.92, d: 120, sd: 1300 },
+      { item: m[2], cls: "s s2", ratio: 0.42, speed: 1.12, d: 240, sd: 1550 }
     ];
     $("#hero").innerHTML =
+      // Order: one short headline on top · the mirror wall · then the rest of the text
       '<div class="wrap"><div class="hero-grid">' +
+        '<h1 class="h1 hero-title rv" id="hero-title">' + esc(h.h1) + "</h1>" +
         '<div class="mw">' + cols.map(function (c) {
           return '<div class="mw-col ' + c.cls + '" data-speed="' + c.speed + '">' +
             arch(c.item, "mw-arch", { eager: true, ratio: c.ratio, style: "--d:" + c.d + "ms;--sd:" + c.sd + "ms;" }) + "</div>";
@@ -111,7 +113,7 @@
         '<div class="hero-text">' +
           '<p class="caps masthead rv">' + esc(h.masthead) + "</p>" +
           '<p class="kicker rv d1">' + esc(h.kicker) + "</p>" +
-          '<h1 class="h1 rv d1" id="hero-title">' + esc(h.h1) + "<span>" + esc(h.h1b) + "</span></h1>" +
+          '<p class="hero-sub rv d1">' + esc(h.h1b) + "</p>" +
           '<ul class="cover-lines rv d2">' + h.coverLines.map(function (l) {
             return '<li><span class="caps">' + esc(l.label) + "</span><p>" + esc(l.text) + "</p></li>";
           }).join("") + "</ul>" +
@@ -127,7 +129,7 @@
     var end = e.endLine.split("—");
     $("#extensions").innerHTML =
       '<div class="ext-pin"><div class="ext-sticky"><div class="wrap"><div class="ext-grid">' +
-        arch(e.media, "ext-arch", { ratio: 0.6, extra: after }) +
+        arch(e.media, "ext-arch arch--rounded", { ratio: 0.75, extra: after }) +
         '<div class="ext-text">' +
           '<div class="ext-head"><span class="caps label">' + esc(e.label) + "</span>" +
           '<h2 class="h2" id="ext-title">' + esc(e.h2) + "</h2></div>" +
@@ -171,7 +173,7 @@
         '<h2 class="visually-hidden" id="str-title">' + esc(s.h2) + "</h2></div>" +
         '<div class="str-band">' +
           '<p class="str-word r">' + frizzWord(s.right, 1) + "</p>" +
-          arch(s.media, "str-arch", { ratio: 0.62, extra: '<span class="gloss" aria-hidden="true"></span>' }) +
+          arch(s.media, "str-arch arch--rounded", { ratio: 0.72, extra: '<span class="gloss" aria-hidden="true"></span>' }) +
           '<p class="str-word l">' + frizzWord(s.left, 2) + "</p>" +
         "</div>" +
       "</div></div></div>" +
@@ -183,7 +185,7 @@
       "</div>";
   }
 
-  // Swatch book: every shade visible at once, no clicking
+  // Swatch book (as in v1): slim strips; hovering or clicking one widens it and shows its arch
   function renderShades() {
     var s = C.shades;
     $("#shades").innerHTML =
@@ -191,17 +193,15 @@
         '<div class="shd-head center"><span class="caps label rv">' + esc(s.label) + "</span>" +
           '<h2 class="h2-en rv d1" id="shd-title">' + esc(s.h2) + "</h2>" +
           '<p class="sub rv d2">' + esc(s.sub) + "</p></div>" +
-        '<ul class="book rv">' + s.items.map(function (it) {
-          return '<li class="shade" style="--from:' + it.from + ";--to:" + it.to + '">' +
-            '<span class="shade-strip" aria-hidden="true"></span>' +
-            arch(it.media, "shade-arch", { ratio: 0.62 }) +
-            '<div class="shade-txt">' +
-              '<h3 class="shade-name">' + esc(it.name) + "</h3>" +
-              (it.tag ? '<span class="caps shade-tag">' + esc(it.tag) + "</span>" : "") +
-              '<p class="shade-line">' + val(it.line) + "</p>" +
-            "</div></li>";
-        }).join("") + "</ul>" +
-        '<p class="shd-hint" aria-hidden="true" hidden>' + esc(s.scrollHint || "") + "</p>" +
+        '<div class="book rv">' + s.items.map(function (it, i) {
+          return '<div class="strip' + (i === 0 ? " open" : "") + '" style="--from:' + it.from + ";--to:" + it.to + '">' +
+            '<div class="strip-body" id="shade-' + i + '">' + arch(it.media, "strip-arch", { ratio: 0.62 }) +
+              '<p class="strip-line">' + val(it.line) + "</p></div>" +
+            '<button class="strip-btn" type="button" aria-expanded="' + (i === 0) + '" aria-controls="shade-' + i + '">' +
+              (it.tag ? '<span class="caps strip-tag">' + esc(it.tag) + "</span>" : "") +
+              '<span class="strip-name">' + esc(it.name) + "</span></button>" +
+          "</div>";
+        }).join("") + "</div>" +
         '<div class="shd-cta rv">' + waBtn(s.cta) + moreBtn(s.more.id) + "</div>" +
       "</div>";
   }
@@ -414,7 +414,8 @@
      "scale": the media's layout box is the arch; it is scaled (uniformly) to cover the stage, then settles to its natural box.
      "clip":  the media's layout box is the whole stage; only the arched window grows or shrinks.
      clip-path is animation-only here — in "scale" mode it is removed as soon as the media sits in its arch. */
-  function morph(m, stage, frame, e, mode) {
+  // endRadius: the media's corner radius at rest (default: a semicircle top, i.e. an arch)
+  function morph(m, stage, frame, e, mode, endRadius) {
     var s = stage.getBoundingClientRect(), f = frame.getBoundingClientRect();
     var FRAME_INSET = (parseFloat(getComputedStyle(frame).borderTopWidth) || 1) + 8; // steel border + 8px padding
     var B = { x: f.left - s.left + FRAME_INSET, y: f.top - s.top + FRAME_INSET, w: f.width - FRAME_INSET * 2, h: f.height - FRAME_INSET * 2 };
@@ -423,7 +424,8 @@
       return;
     }
     var R = { x: B.x * e, y: B.y * e, w: s.width + (B.w - s.width) * e, h: s.height + (B.h - s.height) * e };
-    var rad = (B.w / 2) * e;
+    var rounded = endRadius != null;
+    var rad = (rounded ? endRadius : B.w / 2) * e, bot = rounded ? rad : 2;
     m.classList.add("morph");
     if (mode === "clip") {
       m.style.clipPath = "inset(" + R.y.toFixed(2) + "px " + (s.width - R.x - R.w).toFixed(2) + "px " + (s.height - R.y - R.h).toFixed(2) + "px " +
@@ -434,7 +436,7 @@
     var dx = R.x + R.w / 2 - (B.x + B.w / 2), dy = R.y + R.h / 2 - (B.y + B.h / 2);
     var iw = Math.max(0, (B.w - R.w / k) / 2), ih = Math.max(0, (B.h - R.h / k) / 2), r = rad / k;
     m.style.transform = "translate3d(" + dx.toFixed(2) + "px," + dy.toFixed(2) + "px,0) scale(" + k.toFixed(4) + ")";
-    m.style.clipPath = "inset(" + ih.toFixed(2) + "px " + iw.toFixed(2) + "px round " + r.toFixed(2) + "px " + r.toFixed(2) + "px 2px 2px)";
+    m.style.clipPath = "inset(" + ih.toFixed(2) + "px " + iw.toFixed(2) + "px round " + r.toFixed(2) + "px " + r.toFixed(2) + "px " + (bot / k).toFixed(2) + "px " + (bot / k).toFixed(2) + "px)";
   }
 
   /* Hero: parallax layers + cursor tilt */
@@ -513,26 +515,31 @@
       if (r.top > vh || r.bottom < 0) return;
       var y = Math.max(0, -r.top);
       var e = smooth(clamp(y / (1.2 * vh)));
-      morph(m, stage, frame, e, "scale");
+      morph(m, stage, frame, e, "scale", 21);
       frame.style.setProperty("--ol", clamp((e - 0.85) / 0.15).toFixed(3)); // steel outline fades in at the end
       set(clamp((y - vh) / (0.55 * vh)));
     };
   }
 
-  // Shades are all visible; mobile shows a one-time "scroll" hint
   function initShades() {
-    var sec = $("#shades"), book = $(".book", sec), hint = $(".shd-hint", sec), KEY = "sharelos-shd-hint", seen = false;
-    if (!hint || !hint.textContent) return;
-    try { seen = localStorage.getItem(KEY) === "1"; } catch (err) {}
-    if (seen) return;
-    hint.hidden = false;
-    var once = function () {
-      if (Math.abs(book.scrollLeft) < 24) return;
-      hint.classList.add("gone");
-      try { localStorage.setItem(KEY, "1"); } catch (err) {}
-      book.removeEventListener("scroll", once);
+    var strips = $$(".strip");
+    var openStrip = function (s) {
+      strips.forEach(function (o) {
+        var on = o === s;
+        o.classList.toggle("open", on);
+        $(".strip-btn", o).setAttribute("aria-expanded", String(on));
+      });
     };
-    book.addEventListener("scroll", once, { passive: true });
+    strips.forEach(function (s) {
+      var btn = $(".strip-btn", s);
+      btn.addEventListener("click", function () {
+        openStrip(s);
+        if (!desktopMQ.matches) setTimeout(function () {
+          s.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest", inline: "center" });
+        }, 250);
+      });
+      s.addEventListener("pointerenter", function (e) { if (desktopMQ.matches && e.pointerType === "mouse") openStrip(s); });
+    });
   }
 
   /* Quiz: three questions, one at a time */
