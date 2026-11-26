@@ -23,20 +23,19 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
   <script>
-    /* Decide on the intro before first paint, so the page never flashes. */
+    /* The intro plays on every load; decided before first paint so the page never flashes. */
     (function () {
-      var d = document.documentElement, seen = false;
-      try { seen = sessionStorage.getItem("sh-intro") === "1"; } catch (e) {}
+      var d = document.documentElement;
       var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-      d.classList.add(seen || reduce ? "no-intro" : "intro");
+      d.classList.add(reduce ? "no-intro" : "intro");
       d.classList.add("js");
     })();
   </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Frank+Ruhl+Libre:wght@300;400&family=Heebo:wght@300;400&family=Jost:wght@300;400&display=swap">
-  <link rel="preload" as="image" href="assets/img/salon-wide.webp" type="image/webp">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Heebo:wght@200;300;400&family=Jost:wght@300;400&display=swap">
+  <link rel="preload" as="image" href="assets/img/salon-mirrors.webp" type="image/webp">
   <link rel="stylesheet" href="css/style.css">
 
   <script type="application/ld+json">
@@ -97,14 +96,23 @@
 
   <main id="main">
     <section class="hero" id="hero" aria-labelledby="hero-title"></section>
-    <section class="ext" id="extensions" aria-labelledby="ext-title"></section>
-    <section class="str section" id="straightening" aria-labelledby="str-title"></section>
-    <section class="shd section" id="shades" aria-labelledby="shd-title"></section>
-    <section class="atl" id="atelier" aria-labelledby="atl-title"></section>
-    <section class="ltr section paper" id="letter" aria-labelledby="ltr-title"></section>
-    <section class="wrd section" id="words" aria-labelledby="wrd-title"></section>
-    <section class="bkg section" id="booking" aria-labelledby="bkg-title"></section>
+    <section class="sheet ext" id="extensions" aria-labelledby="ext-title"></section>
+    <section class="sheet str section" id="straightening" aria-labelledby="str-title"></section>
+    <section class="sheet shd section" id="shades" aria-labelledby="shd-title"></section>
+    <section class="sheet quiz section" id="quiz" aria-labelledby="quiz-title"></section>
+    <section class="sheet atl" id="atelier" aria-labelledby="atl-title"></section>
+    <section class="sheet wrd" id="words" aria-labelledby="wrd-title"></section>
+    <section class="sheet ltr" id="letter" aria-labelledby="ltr-title"></section>
+    <section class="sheet bkg section" id="booking" aria-labelledby="bkg-title"></section>
   </main>
+
+  <!-- Shared SVG filter: the frizz on the straightening words -->
+  <svg class="fx-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <filter id="frizz" x="-10%" y="-20%" width="120%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap id="frizz-map" in="SourceGraphic" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
 
   <footer class="ftr">
     <div class="emboss ftr-seal"><span class="mask mask-mono"></span></div>
