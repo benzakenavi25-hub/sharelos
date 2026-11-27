@@ -1,18 +1,19 @@
 /* All site content lives here. main.js renders it.
-   Media item: { src, webp?, poster?, alt, focus?, focusMobile? } — or { ph: "צריך להוסיף: …" } for a placeholder.
+   Media item: { src, webp?, poster?, alt, focus?, focusMobile?, widths?, w? } — or { ph: "צריך להוסיף: …" } for a placeholder.
+   widths: smaller copies that exist next to the file as name-600.webp / name-600.jpg (etc.); w: the original file's own width.
    focus / focusMobile = object-position on desktop / mobile (e.g. "50% 40%").
    A text value of null renders as a dashed "X" pill (missing fact). */
 (function () {
   var IMG = {
-    wide: { src: "assets/img/salon-wide.jpg", webp: "assets/img/salon-wide.webp", alt: "מבט כללי על הסלון: מעבר, מראות בקשת וקיר עץ אלון", focus: "34% 62%", focusMobile: "32% 60%" },
-    mirrors: { src: "assets/img/salon-mirrors.jpg", webp: "assets/img/salon-mirrors.webp", alt: "שורת מראות בקשת וכיסאות עמדה", focus: "38% 52%", focusMobile: "36% 50%" },
-    logoWall: { src: "assets/img/salon-logo-wall.jpg", webp: "assets/img/salon-logo-wall.webp", alt: "אותיות הפלדה של שראלוס על הקיר, ספה וצמח", focus: "52% 46%", focusMobile: "56% 44%" },
-    wash: { src: "assets/img/salon-wash.jpg", webp: "assets/img/salon-wash.webp", alt: "שני כיסאות חפיפה מול קיר עץ אלון", focus: "50% 62%", focusMobile: "50% 60%" }
+    wide: { src: "assets/img/salon-wide.jpg", webp: "assets/img/salon-wide.webp", widths: [600, 1000], w: 1280, alt: "מבט כללי על הסלון: מעבר, מראות בקשת וקיר עץ אלון", focus: "34% 62%", focusMobile: "32% 60%" },
+    mirrors: { src: "assets/img/salon-mirrors.jpg", webp: "assets/img/salon-mirrors.webp", widths: [600], w: 900, alt: "שורת מראות בקשת וכיסאות עמדה", focus: "38% 52%", focusMobile: "36% 50%" },
+    logoWall: { src: "assets/img/salon-logo-wall.jpg", webp: "assets/img/salon-logo-wall.webp", widths: [600], w: 900, alt: "אותיות הפלדה של שראלוס על הקיר, ספה וצמח", focus: "52% 46%", focusMobile: "56% 44%" },
+    wash: { src: "assets/img/salon-wash.jpg", webp: "assets/img/salon-wash.webp", widths: [600, 1000], w: 1200, alt: "שני כיסאות חפיפה מול קיר עץ אלון", focus: "50% 62%", focusMobile: "50% 60%" }
   };
   // Head room: top of the head sits ~18% below the top of the arch
   var VID = {
     extensions: { src: "assets/video/extensions.mp4", poster: "assets/video/extensions-poster.jpg", alt: "תהליך תוספות שיער: לפני, תוך כדי ואחרי", focus: "50% 24%", focusMobile: "50% 22%", ph: "צריך להוסיף: סרטון תוספות — לפני / תוך כדי / אחרי" },
-    after: { src: "assets/video/extensions-after-loop.mp4", alt: "התוצאה הסופית: שיער ארוך בגוון חול־קרמל", focus: "50% 20%", focusMobile: "50% 18%", ph: "צריך להוסיף: סרטון תוצאה — שיער ארוך בגוון חול" },
+    after: { src: "assets/video/extensions-after-loop.mp4", poster: "assets/video/extensions-after-poster.jpg", alt: "התוצאה הסופית: שיער ארוך בגוון חול־קרמל", focus: "50% 20%", focusMobile: "50% 18%", ph: "צריך להוסיף: סרטון תוצאה — שיער ארוך בגוון חול" },
     straightening: { src: "assets/video/straightening.mp4", poster: "assets/video/straightening-poster.jpg", alt: "שיער חלק ומבריק אחרי החלקה", focus: "50% 22%", focusMobile: "50% 20%", ph: "צריך להוסיף: סרטון שיער מבריק אחרי החלקה" }
   };
 
@@ -119,7 +120,7 @@
       sub: "גוונים שנולדו מהחול.",
       items: [
         { name: "Sahara Blend", tag: "OUR SPECIALTY", from: "#C9A77C", to: "#E8D3B0", line: null, media: { ph: "צריך להוסיף: תמונה של גוון Sahara Blend" } },
-        { name: "Sand Tones", from: "#BFA587", to: "#DCC9AE", line: null, media: { src: VID.after.src, alt: "גוון Sand Tones: בלונד חול־קרמל ארוך", focus: "50% 20%", focusMobile: "50% 18%", ph: "צריך להוסיף: תמונה של גוון Sand Tones" } },
+        { name: "Sand Tones", from: "#BFA587", to: "#DCC9AE", line: null, media: { src: VID.after.src, poster: VID.after.poster, alt: "גוון Sand Tones: בלונד חול־קרמל ארוך", focus: "50% 20%", focusMobile: "50% 18%", ph: "צריך להוסיף: תמונה של גוון Sand Tones" } },
         { name: "Parisian Blonde", from: "#D8C3A0", to: "#F1E6D1", line: null, media: { ph: "צריך להוסיף: תמונה של גוון Parisian Blonde" } },
         { name: "Glamorous Blonde", from: "#E0C79A", to: "#F6EBD3", line: null, media: { ph: "צריך להוסיף: תמונה של גוון Glamorous Blonde" } },
         { name: "Natural Caramel", from: "#9C7350", to: "#C9A07A", line: null, media: { ph: "צריך להוסיף: תמונה של גוון Natural Caramel" } }
@@ -172,7 +173,7 @@
         ext: { en: "Bespoke Extensions", he: "צמיד שיער בתפירה אישית", why: "אורך ונפח בהתאמה אישית. נתחיל בערך מ-{grams} גרם, ונדייק יחד בייעוץ.", gramsThin: 80, gramsVolume: 120, media: VID.after },
         str: { en: "Vegan Straightening", he: "החלקה טבעונית", why: "ברק ושיער חלק, בלי מאבק יומיומי עם הפן.", media: VID.straightening },
         shd: { en: "Sahara Blend", he: "הגוון שלנו", why: "גוון חם ועשיר מתוך The Sand Collection.", media: { ph: "צריך להוסיף: תמונה של גוון Sahara Blend" } },
-        shdSand: { en: "Sand Tones", he: "בלונד חול־קרמל", why: "גוון בהיר וחולי מתוך The Sand Collection.", media: { src: VID.after.src, alt: "גוון Sand Tones", focus: "50% 20%", focusMobile: "50% 18%" } },
+        shdSand: { en: "Sand Tones", he: "בלונד חול־קרמל", why: "גוון בהיר וחולי מתוך The Sand Collection.", media: { src: VID.after.src, poster: VID.after.poster, alt: "גוון Sand Tones", focus: "50% 20%", focusMobile: "50% 18%" } },
         consult: { en: "Personal Consultation", he: "פגישת ייעוץ אישית", why: "נשב יחד, נבין מה השיער שלך צריך, ונבנה תוכנית.", media: IMG.mirrors }
       },
       send: "לשלוח את התשובות לשראל",
@@ -194,7 +195,42 @@
       ]
     },
 
-    // Never invent reviews. Fill { quote, name } only with real, approved testimonials.
+    /* The Results Wall: 3 rows of result photos that move with the scroll + one testimonial card on top.
+       Tile: { ph, tone } placeholder, or { src: "assets/img/results/x.jpg", alt, widths: [400, 700] }
+       (with widths, x-400.webp / x-400.jpg / x-700.webp / x-700.jpg must sit next to x.jpg). arch: true = a slim arch tile. */
+    results: {
+      label: "RESULTS & WORDS",
+      h2: "תוצאות ומילים",
+      more: { label: "לראות עוד באינסטגרם", url: "https://www.instagram.com/sharelos_/" },
+      rows: [
+        [
+          { ph: "צריך להוסיף: תוצאת תוספות", tone: "#E8D3B0" },
+          { ph: "צריך להוסיף: תוצאת בלונד", tone: "#F1E6D1" },
+          { ph: "צריך להוסיף: Sahara Blend", tone: "#C9A77C", arch: true },
+          { ph: "צריך להוסיף: החלקה — אחרי", tone: "#DCC9AE" },
+          { ph: "צריך להוסיף: תוספות — לפני / אחרי", tone: "#E0C79A" },
+          { ph: "צריך להוסיף: Sand Tones", tone: "#EFE3CF" }
+        ],
+        [
+          { ph: "צריך להוסיף: החלקה — שיער מבריק", tone: "#F6EBD3" },
+          { ph: "צריך להוסיף: Parisian Blonde", tone: "#D8C3A0", arch: true },
+          { ph: "צריך להוסיף: תוצאת תוספות — נפח", tone: "#DCC9AE" },
+          { ph: "צריך להוסיף: Natural Caramel", tone: "#C9A07A" },
+          { ph: "צריך להוסיף: Glamorous Blonde", tone: "#F1E6D1", arch: true },
+          { ph: "צריך להוסיף: החלקה — לפני / אחרי", tone: "#E8D3B0" }
+        ],
+        [
+          { ph: "צריך להוסיף: Sahara Blend — מקרוב", tone: "#DCC9AE" },
+          { ph: "צריך להוסיף: תוספות — אורך", tone: "#E0C79A" },
+          { ph: "צריך להוסיף: בלונד חולי", tone: "#F6EBD3" },
+          { ph: "צריך להוסיף: החלקה — אחרי", tone: "#BFA587", arch: true },
+          { ph: "צריך להוסיף: גוון + תוספות", tone: "#E8D3B0" },
+          { ph: "צריך להוסיף: תוצאת בלונד — מאחור", tone: "#D8C3A0" }
+        ]
+      ]
+    },
+
+    // Never invent reviews. Fill { quote, name } only with real, approved testimonials. Shown one at a time on the Results Wall.
     words: [
       { ph: "צריך להוסיף: המלצה אמיתית של לקוחה, באישור" },
       { ph: "צריך להוסיף: המלצה אמיתית של לקוחה, באישור" },

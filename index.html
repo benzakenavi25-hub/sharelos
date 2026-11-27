@@ -35,7 +35,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Heebo:wght@200;300;400&family=Jost:wght@300;400&display=swap">
-  <link rel="preload" as="image" href="assets/img/salon-mirrors.webp" type="image/webp">
+  <link rel="preload" as="image" href="assets/img/salon-mirrors.webp" imagesrcset="assets/img/salon-mirrors-600.webp 600w, assets/img/salon-mirrors.webp 900w" imagesizes="(max-width: 959px) 26vw, 180px" type="image/webp" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/video/extensions-after-poster.jpg" fetchpriority="high">
   <link rel="stylesheet" href="css/style.css">
 
   <script type="application/ld+json">
@@ -104,16 +105,16 @@
     <section class="shd section" id="shades" aria-labelledby="shd-title"></section>
     <section class="quiz section" id="quiz" aria-labelledby="quiz-title"></section>
     <section class="atl" id="atelier" aria-labelledby="atl-title"></section>
-    <section class="wrd" id="words" aria-labelledby="wrd-title"></section>
+    <section class="rw" id="results" aria-labelledby="rw-title"></section>
     <section class="ltr" id="letter" aria-labelledby="ltr-title"></section>
     <section class="bkg section" id="booking" aria-labelledby="bkg-title"></section>
   </main>
 
-  <!-- Shared SVG filter: the frizz on the straightening words -->
+  <!-- Shared SVG filter: the static frizz on the straightening words (frizzy layer only) -->
   <svg class="fx-defs" width="0" height="0" aria-hidden="true" focusable="false">
     <filter id="frizz" x="-10%" y="-20%" width="120%" height="140%">
       <feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap id="frizz-map" in="SourceGraphic" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
   </svg>
 
