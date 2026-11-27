@@ -203,7 +203,7 @@
         '<h2 class="visually-hidden" id="str-title">' + esc(s.h2) + "</h2></div>" +
         '<div class="str-band">' +
           '<p class="str-word r">' + frizzWord(s.right, 1) + "</p>" +
-          arch(s.media, "str-arch arch--rounded", { ratio: 0.72, extra: '<span class="gloss" aria-hidden="true"></span>' }) +
+          arch(s.media, "str-arch arch--rounded", { ratio: 0.72 }) +
           '<p class="str-word l">' + frizzWord(s.left, 2) + "</p>" +
         "</div>" +
       "</div></div></div>" +
@@ -435,8 +435,17 @@
       } else if (!v.paused) v.pause();
     });
   }
+  var preloadIO = null;
   function watchVideos(scope) {
     if (!("IntersectionObserver" in window)) return;
+    // Decode the first frame before the video reaches the screen (markup keeps preload="none")
+    if (!preloadIO) preloadIO = new IntersectionObserver(function (ents) {
+      ents.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        if (en.target.preload !== "auto") en.target.preload = "auto";
+        preloadIO.unobserve(en.target);
+      });
+    }, { rootMargin: "150% 0px" });
     if (!videoIO) videoIO = new IntersectionObserver(function (ents) {
       ents.forEach(function (en) { en.target._vis = en.isIntersecting && en.intersectionRatio >= 0.15; en.target._ratio = en.intersectionRatio; });
       refreshVideos();
@@ -445,6 +454,7 @@
       if (videos.indexOf(v) >= 0) return;
       videos.push(v);
       videoIO.observe(v);
+      preloadIO.observe(v);
     });
   }
 
@@ -551,9 +561,10 @@
   function morph(m, g, e, mode, endRadius) {
     var B = g.B, sw = g.sw, sh = g.sh;
     if (mode !== "clip" && e >= 0.999) {
-      if (m.classList.contains("morph")) { m.classList.remove("morph"); m.style.transform = ""; m.style.clipPath = ""; }
-      return;
-    }
+      // At rest: write the final shape once and keep .morph on (toggling it rebuilds the video's layer -> blank frame)
+      if (m._rest) return;
+      m._rest = true; e = 1;
+    } else m._rest = false;
     var R = { x: B.x * e, y: B.y * e, w: sw + (B.w - sw) * e, h: sh + (B.h - sh) * e };
     var rounded = endRadius != null;
     var rad = (rounded ? endRadius : B.w / 2) * e, bot = rounded ? rad : 2;
@@ -644,14 +655,15 @@
         w.frizz.style.opacity = f.toFixed(3);
         w.sleek.style.opacity = (1 - f).toFixed(3);
         w.sleek.style.setProperty("--f", f.toFixed(3));
-        w.el.classList.toggle("sleek", p >= 1);
+        if (p >= 1) w.el.classList.add("sleek"); // the word gloss plays once only
       });
     };
     if (reduce) { set(1); return { update: function () {}, measure: function () {} }; }
-    var live = watchLive(sec, function (on) { sec.classList.toggle("playing", on); });
+    var live = watchLive(sec), lastWo = "";
+    m.classList.add("morph"); // stays on for good
     set(0);
     return {
-      measure: function () { top = docTop(pin); h = pin.offsetHeight; g = archGeo(stage, frame); },
+      measure: function () { top = docTop(pin); h = pin.offsetHeight; g = archGeo(stage, frame); m._rest = false; },
       update: function (y) {
         if (!live.on || !g) return;
         var rt = top - y;
@@ -661,31 +673,66 @@
         morph(m, g, e, "scale", 21);
         var ol = clamp((e - 0.85) / 0.15).toFixed(3); // steel outline fades in at the end
         if (ol !== lastOl) { lastOl = ol; frame.style.setProperty("--ol", ol); }
+        var wo = clamp((e - 0.8) / 0.2).toFixed(3); // side words stay hidden while the video is full screen
+        if (wo !== lastWo) { lastWo = wo; stage.style.setProperty("--wo", wo); }
         set(clamp((d - VH) / (0.55 * VH)));
       }
     };
   }
 
+  /* Shades: a click anywhere on a strip opens it; desktop mouse hover opens it after a short intent delay */
   function initShades() {
-    var strips = $$(".strip");
+    var book = $(".book"), strips = $$(".strip");
+    if (!book) return;
+    var current = $(".strip.open", book), moving = false, moveToken = 0, hoverTimer = 0, hoverTarget = null;
+    // Run fn once the strip's flex transition ends (900ms fallback)
+    var afterFlex = function (s, props, fn) {
+      var done = false, t = 0;
+      var onEnd = function (e) { if (e.target === s && props.indexOf(e.propertyName) >= 0) finish(); };
+      var finish = function () { if (done) return; done = true; clearTimeout(t); s.removeEventListener("transitionend", onEnd); fn(); };
+      s.addEventListener("transitionend", onEnd);
+      t = setTimeout(finish, reduce ? 0 : 900);
+    };
     var openStrip = function (s) {
+      if (s === current) return;
+      current = s;
       strips.forEach(function (o) {
         var on = o === s;
         o.classList.toggle("open", on);
         $(".strip-btn", o).setAttribute("aria-expanded", String(on));
       });
       refreshVideos();
+      moving = true;
+      var token = ++moveToken;
+      afterFlex(s, ["flex-grow", "flex-basis"], function () { if (token === moveToken) moving = false; });
+    };
+    var fullyVisible = function (s) {
+      var b = book.getBoundingClientRect(), r = s.getBoundingClientRect();
+      return r.left >= b.left - 1 && r.right <= b.right + 1;
     };
     strips.forEach(function (s) {
-      var btn = $(".strip-btn", s);
-      btn.addEventListener("click", function () {
+      s.addEventListener("click", function (e) {
+        var hit = e.target.closest("a, button");
+        if (hit && hit.closest(".strip-body")) return; // links/buttons inside an open strip keep working
+        if (s === current) return;
+        clearTimeout(hoverTimer); hoverTarget = null;
         openStrip(s);
-        if (!desktopMQ.matches) setTimeout(function () {
-          s.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest", inline: "center" });
-        }, 250);
+        if (!desktopMQ.matches) afterFlex(s, ["flex-basis"], function () {
+          if (current === s && !fullyVisible(s)) s.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest", inline: "center" });
+        });
       });
-      s.addEventListener("pointerenter", function (e) { if (desktopMQ.matches && e.pointerType === "mouse") openStrip(s); });
     });
+    // Hover intent (desktop mouse only): open after 140ms on the same strip; ignored while a strip is still widening
+    book.addEventListener("pointermove", function (e) {
+      if (e.pointerType !== "mouse" || !desktopMQ.matches || moving) return;
+      var s = e.target.closest(".strip");
+      if (!s || s === current) { clearTimeout(hoverTimer); hoverTarget = null; return; }
+      if (s === hoverTarget) return;
+      hoverTarget = s;
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(function () { hoverTarget = null; if (!moving) openStrip(s); }, 140);
+    });
+    book.addEventListener("pointerleave", function () { clearTimeout(hoverTimer); hoverTarget = null; });
   }
 
   /* Quiz: three questions, one at a time — instant feedback, 180ms to the next step, classes only */
@@ -872,20 +919,39 @@
     var sec = $("#results");
     var GAP = 14, BASE = 0.3; // each row travels ~30% of its width (× its speed) across the section's scroll range
     var rows = $$(".rw-row", sec).map(function (el) {
-      return { el: el, track: $(".rw-track", el), dir: +el.dataset.dir, speed: +el.dataset.speed, travel: 0, last: null };
+      return { el: el, track: $(".rw-track", el), dir: +el.dataset.dir, speed: +el.dataset.speed, travel: 0, cur: 0, target: 0, last: null, ready: false };
     });
-    var live = watchLive(sec), top = 0, h = 0;
-    var place = function (r, p) {
-      var x = r.dir < 0 ? -p * r.travel : -(1 - p) * r.travel;
-      x = Math.round(x * 10) / 10;
-      if (x === r.last) return;
-      r.last = x;
-      r.track.style.transform = "translate3d(" + x + "px,0,0)";
+    var live = watchLive(sec), top = 0, h = 0, raf = 0, lastT = 0, lastY = 0;
+    var write = function (r) {
+      if (r.last !== null && Math.abs(r.cur - r.last) <= 0.01) return;
+      r.last = r.cur;
+      r.track.style.transform = "translate3d(" + r.cur.toFixed(2) + "px,0,0)";
+    };
+    var aim = function (r, p) {
+      r.target = r.dir < 0 ? -p * r.travel : -(1 - p) * r.travel;
+      if (!r.ready) { r.ready = true; r.cur = r.target; write(r); } // first measure: no glide
+    };
+    // The wall's own loop: each row eases toward its target (frame-rate independent), then stops
+    var loop = function (t) {
+      raf = 0;
+      if (!live.on) { lastT = 0; return; }
+      var dt = Math.min(50, lastT ? t - lastT : 16.67);
+      lastT = t;
+      var k = 1 - Math.pow(0.88, dt / 16.67), busy = false;
+      rows.forEach(function (r) {
+        r.cur += (r.target - r.cur) * k;
+        if (Math.abs(r.target - r.cur) <= 0.05) r.cur = r.target; else busy = true;
+        write(r);
+      });
+      if (busy) raf = requestAnimationFrame(loop); else lastT = 0;
     };
     var update = function (y) {
-      if (reduce || !live.on) return;
+      if (reduce) return;
+      lastY = y;
+      if (!live.on) return;
       var p = clamp((y - (top - VH)) / (h + VH));
-      rows.forEach(function (r) { place(r, p); });
+      rows.forEach(function (r) { aim(r, p); });
+      if (!raf) { lastT = 0; raf = requestAnimationFrame(loop); }
     };
     return {
       update: update,
@@ -905,7 +971,7 @@
           }
           r.last = null;
         });
-        if (reduce) rows.forEach(function (r) { place(r, 0.5); });
+        if (reduce) rows.forEach(function (r) { r.ready = false; aim(r, 0.5); });
       }
     };
   }
